@@ -2,7 +2,10 @@
 # install.sh — the one autopilot entry point.
 # Run ON the target host, as root or with sudo available:
 #
-#   sudo ./install.sh
+#   sudo bash install.sh
+#
+# (bash explicitly: files arrive from GitHub without the executable
+# bit, so ./install.sh cannot be relied on.)
 #
 # Defaults target quantos.one on the existing GCE host. Override by
 # environment: DOMAIN, FRONTEND, GITHUB_OWNER, MIRROR_REPOS.

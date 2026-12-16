@@ -25,6 +25,7 @@ REPORT_FILE="${QOS_ROOT}/install-report.txt"
 
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
 as_root() { if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi; }
+as_user() { local u="$1"; shift; if [ "$(id -u)" -eq 0 ]; then runuser -u "${u}" -- "$@"; else sudo -u "${u}" "$@"; fi; }
 
 install_base_packages() {
   log "install: base packages"
@@ -62,6 +63,7 @@ install_caddy() {
   as_root useradd --system --gid caddy --home /var/lib/caddy \
     --shell /usr/sbin/nologin caddy 2>/dev/null || true
   as_root mkdir -p /var/lib/caddy /etc/caddy
+  as_root chown caddy:caddy /var/lib/caddy
   caddy version
 }
 
@@ -79,11 +81,18 @@ mirror_from_github() {
     dest="${MIRROR_DIR}/${repo}"
     log "mirror: ${url} @ ${GITHUB_BRANCH} -> ${dest}"
     if [ -d "${dest}/.git" ]; then
-      as_root -u "${QOS_USER}" git -C "${dest}" fetch origin "${GITHUB_BRANCH}"
-      as_root -u "${QOS_USER}" git -C "${dest}" reset --hard "origin/${GITHUB_BRANCH}"
+      as_user "${QOS_USER}" git -C "${dest}" fetch origin "${GITHUB_BRANCH}"
+      as_user "${QOS_USER}" git -C "${dest}" reset --hard "origin/${GITHUB_BRANCH}"
     else
-      as_root -u "${QOS_USER}" git clone --branch "${GITHUB_BRANCH}" "${url}" "${dest}"
+      as_user "${QOS_USER}" git clone --branch "${GITHUB_BRANCH}" "${url}" "${dest}"
     fi
+    # The repos are owned by the service user; other readers (the
+    # installer user, root) need a safe.directory exception or git
+    # refuses with "dubious ownership".
+    git config --global --get-all safe.directory 2>/dev/null | grep -qx "${dest}" || \
+      git config --global --add safe.directory "${dest}"
+    as_root git config --global --get-all safe.directory 2>/dev/null | grep -qx "${dest}" || \
+      as_root git config --global --add safe.directory "${dest}" || true
     git -C "${dest}" rev-parse HEAD | as_root tee "${QOS_ROOT}/mirror-${repo}-commit.txt" >/dev/null
   done
 }
@@ -186,9 +195,10 @@ verify_host() {
   if curl -fsS "https://${DOMAIN}/Base/ht.html" >/dev/null; then
     log "verify: mirrored QuantOS content OK"
   else log "verify: mirrored content FAILED"; ok=0; fi
-  if curl -fsS "https://${DOMAIN}/" >/dev/null || [ "${ok}" -eq 1 ]; then
-    log "verify: HTTPS serving OK (certificate valid)"
-  else log "verify: HTTPS FAILED"; ok=0; fi
+  # Both checks above run over HTTPS, so a pass also proves the TLS
+  # certificate is issued and valid. (The site root itself may 404
+  # until the repo grows an index page; that is not a failure.)
+  [ "${ok}" -eq 1 ] && log "verify: HTTPS serving OK (certificate valid)"
   [ "${ok}" -eq 1 ] || { log "verify: FAILED — fix and run the installer again"; return 1; }
   log "verify: all checks passed"
 }

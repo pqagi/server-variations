@@ -18,9 +18,11 @@ The installer reads one config file. Nothing else is asked.
 
 ## Phases (one autopilot run, in order)
 
-The installer is a single autopilot run on the target host
-(`install.sh`). No step is run by hand. If a run fails, fix the cause
-and run it again on the same machine; every step is idempotent.
+The installer is a single autopilot run on the target host:
+`sudo bash install.sh` (bash explicitly — files arrive from GitHub
+without the executable bit). No step is run by hand. If a run fails,
+fix the cause and run it again on the same machine; every step is
+idempotent.
 
 1. **Bootstrap**: base packages, pinned Go toolchain, pinned Caddy,
    a `quantos` service user, directory layout.
