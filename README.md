@@ -47,3 +47,11 @@ Decided 2026-12-16 (CanDo):
 - No vault processes on the web server.
 - Every variation must be installable by one entry command plus a config
   file. No interactive steps after launch.
+
+## Licence
+
+Status: in active development. Licensed under the PolyForm
+Noncommercial License 1.0.0 (see LICENSE): use and replication are
+welcome for noncommercial purposes; commercial use requires the
+author's permission. The full QuantOS licence is being designed and
+will supersede this one for future versions.
