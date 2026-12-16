@@ -28,7 +28,9 @@ idempotent.
    a `quantos` service user, directory layout.
 2. **Mirror**: clone the global-lane repos from GitHub (owner pqagi:
    QuantOS, server-variations), lay the file system out in the served
-   shape, install the mirror timer (pull every 5 minutes).
+   shape, and install the on-request pull command (`qos-mirror`).
+   Mirroring is on request only — no timer, no automated push or
+   pull anywhere (ruling 2026-12-16).
 3. **DNS assert**: DNS is configured at the registrar, outside the
    host, so the autopilot asserts it instead: DOMAIN must resolve to
    this host's external address. If it does not, the run fails loudly

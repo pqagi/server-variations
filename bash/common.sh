@@ -97,8 +97,12 @@ mirror_from_github() {
   done
 }
 
-install_mirror_timer() {
-  log "configure: mirror timer (every 5 minutes)"
+install_mirror_tool() {
+  # Mirroring is ON REQUEST ONLY (ruling 2026-12-16): no timer, no
+  # automated push or pull anywhere. This installs the pull command
+  # and a oneshot service that runs only when someone starts it:
+  #   sudo qos-mirror            (or: sudo systemctl start qos-mirror)
+  log "configure: mirror pull command (on request only, no timer)"
   as_root tee /usr/local/bin/qos-mirror >/dev/null <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
@@ -111,24 +115,18 @@ EOF
   as_root chmod 0755 /usr/local/bin/qos-mirror
   as_root tee /etc/systemd/system/qos-mirror.service >/dev/null <<EOF
 [Unit]
-Description=QuantOS mirror pull from GitHub
+Description=QuantOS mirror pull from GitHub (on request only)
 After=network-online.target
 [Service]
 Type=oneshot
 User=${QOS_USER}
 ExecStart=/usr/local/bin/qos-mirror
 EOF
-  as_root tee /etc/systemd/system/qos-mirror.timer >/dev/null <<EOF
-[Unit]
-Description=Run the QuantOS mirror pull every 5 minutes
-[Timer]
-OnBootSec=2min
-OnUnitActiveSec=5min
-[Install]
-WantedBy=timers.target
-EOF
+  # Remove any timer a previous version installed, and make sure a
+  # stray enabled timer is stopped: automated pulling stays off.
+  as_root rm -f /etc/systemd/system/qos-mirror.timer
+  as_root systemctl disable --now qos-mirror.timer 2>/dev/null || true
   as_root systemctl daemon-reload
-  as_root systemctl enable --now qos-mirror.timer
 }
 
 check_dns() {
@@ -223,7 +221,7 @@ main() {
   install_caddy
   create_layout
   mirror_from_github
-  install_mirror_timer
+  install_mirror_tool
   check_dns
   configure_frontend
   verify_host

@@ -14,7 +14,8 @@ network edges change.
   localhost ports.
 - Go-only variant drops Caddy: the Go front end client terminates TLS and
   proxies. One binary fewer to run, more code to own.
-- Mirror job pulls from GitHub on a timer and after deploys.
+- Mirror pulls from GitHub on request only (`qos-mirror`); no timer,
+  no automated push or pull (ruling 2026-12-16).
 
 ## AWS
 
