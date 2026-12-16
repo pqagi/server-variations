@@ -16,23 +16,35 @@ The installer reads one config file. Nothing else is asked.
     ROLE=              entry | mirror | orchestrator
     CONTACT_EMAIL=     for TLS registration
 
-## Phases (every variation, in order)
+## Phases (one autopilot run, in order)
 
-1. **Provision** (provider-specific, lives in the variation's bash):
-   create or identify the machine, open the port contract, attach the
-   stable entry address where the provider supports one.
-2. **Bootstrap**: base packages, Go toolchain, Caddy if FRONTEND asks for
-   it, a `quantos` service user, directory layout.
-3. **Mirror**: clone GITHUB_REPO, lay the file system out in the served
-   shape, install the mirror timer (pull, verify, swap).
-4. **Configure**: render the front end config from DOMAIN and ROLE;
-   render systemd units for the Go services and the mirror timer.
-5. **Verify**: /health answers, the front end serves the mirrored base
-   page, a template-orchestrated URL composes, TLS is valid. The install
-   is not done until verify passes; a failed verify leaves the machine
-   serving nothing rather than serving something wrong.
+The installer is a single autopilot run on the target host
+(`install.sh`). No step is run by hand. If a run fails, fix the cause
+and run it again on the same machine; every step is idempotent.
+
+1. **Bootstrap**: base packages, pinned Go toolchain, pinned Caddy,
+   a `quantos` service user, directory layout.
+2. **Mirror**: clone the global-lane repos from GitHub (owner pqagi:
+   QuantOS, server-variations), lay the file system out in the served
+   shape, install the mirror timer (pull every 5 minutes).
+3. **DNS assert**: DNS is configured at the registrar, outside the
+   host, so the autopilot asserts it instead: DOMAIN must resolve to
+   this host's external address. If it does not, the run fails loudly
+   with the fix named, because the certificate cannot be issued
+   against a wrong address.
+4. **Configure + certify**: render the Caddyfile from DOMAIN and ROLE,
+   install the systemd unit, start Caddy. The HTTPS certificate is
+   issued by Caddy's automatic HTTPS (ACME) on first request — there
+   is no separate certificate step.
+5. **Verify**: /health answers over HTTPS, the front end serves
+   mirrored QuantOS content, the TLS certificate is valid. The install
+   is not done until verify passes.
 6. **Report**: one summary block (host, variation, front end, mirror
-   commit, verify results) written to a local report file and printed.
+   commits, install time) written to a local report file and printed.
+
+The GCE variation rebuilds the existing host **in place** (fresh disk,
+domain already pointed at it, downtime accepted). Provisioning a
+parallel machine is not part of any variation.
 
 ## High availability shape
 

@@ -1,16 +1,14 @@
 #!/usr/bin/env bash
 # gce.sh — GCE variation.
-# Provisioning (instance template, spot/preemptible VMs, startup script)
-# happens here first; then the shared bootstrap runs on the host.
-# Status: skeleton. quantos-p1 already lives in GCE, so this variation
-# documents the proven home first.
+# The QuantOS GCE host already exists (quantos-p1, domain already pointed
+# at it) and is REBUILT IN PLACE: fresh disk, full autopilot install,
+# downtime accepted — if a run fails, fix and run it again on the same
+# machine. Provisioning a parallel machine is not part of this variation.
+# Run ON the host:  sudo ./gce.sh   (or use ../install.sh)
 set -euo pipefail
 export VARIATION="gce"
-
-provision() {
-  echo "TODO: create or identify the instance from the template"
-  echo "TODO: startup script carries the config; bootstrap runs common.sh"
-  echo "TODO: entry address must not depend on one VM's ephemeral IP"
-}
-
-provision
+export DOMAIN="${DOMAIN:-quantos.one}"
+cd "$(dirname "$0")"
+# shellcheck source=common.sh
+. ./common.sh
+main
